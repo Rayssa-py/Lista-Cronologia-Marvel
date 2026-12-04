@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cronologia MCU &amp; Multiverso — Rastreador</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Tela de Login / Cadastro -->
+  <section id="auth-screen" class="auth-screen" aria-label="Acesso à conta">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <span class="auth-badge">MCU &amp; MULTIVERSO</span>
+        <h1>Cronologia Marvel</h1>
+        <p>Entre na sua conta para salvar seus filmes, séries, episódios assistidos e novidades do catálogo.</p>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" id="tab-login" class="auth-tab active" role="tab" aria-selected="true">Entrar</button>
+        <button type="button" id="tab-register" class="auth-tab" role="tab" aria-selected="false">Criar conta</button>
+      </div>
+
+      <form id="auth-form" class="auth-form">
+        <div id="name-field-group" class="form-group hidden">
+          <label for="auth-name">Seu nome</label>
+          <input type="text" id="auth-name" placeholder="Ex.: Lucas Silva" autocomplete="name" />
+        </div>
+
+        <div class="form-group">
+          <label for="auth-email">E-mail</label>
+          <input type="email" id="auth-email" placeholder="seuemail@exemplo.com" required autocomplete="email" />
+        </div>
+
+        <div class="form-group">
+          <label for="auth-password">Senha</label>
+          <input type="password" id="auth-password" placeholder="Mínimo de 6 caracteres" required autocomplete="current-password" />
+        </div>
+
+        <p id="auth-error" class="auth-error hidden" role="alert"></p>
+        <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-full">Entrar</button>
+      </form>
+
+      <div class="auth-divider"><span>ou acesso rápido para testes</span></div>
+
+      <div class="auth-quick-actions">
+        <button type="button" id="demo-user-btn" class="btn btn-secondary">Entrar como Usuário Teste</button>
+        <button type="button" id="demo-admin-btn" class="btn btn-ghost">Entrar como Admin Teste</button>
+      </div>
+
+      <p id="auth-mode-note" class="auth-hint"></p>
+    </div>
+  </section>
+
+  <!-- Aplicação Principal -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-block">
+          <span class="eyebrow">Rastreador Interativo • Cronologia &amp; Multiverso</span>
+          <h1>Cronologia MCU &amp; Multiverso</h1>
+          <p class="subtitle">Marque filmes, séries e episódios. Títulos com episódios só ficam concluídos quando 100% forem marcados.</p>
+        </div>
+
+        <div class="user-panel">
+          <div class="user-meta">
+            <span id="current-user-name" class="user-name">Usuário</span>
+            <span id="current-user-email" class="user-email">email@exemplo.com</span>
+            <div class="user-tags">
+              <span id="role-badge" class="pill pill-user">Usuário</span>
+              <span id="sync-badge" class="pill pill-sync">Sincronizando...</span>
+            </div>
+          </div>
+          <div class="user-actions">
+            <button type="button" id="open-admin-btn" class="btn btn-admin hidden">+ Painel Admin</button>
+            <button type="button" id="logout-btn" class="btn btn-secondary btn-sm">Sair</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Resumo Geral de Progresso -->
+      <section class="summary-card" aria-label="Resumo geral de progresso">
+        <div class="summary-top">
+          <div>
+            <h2>Progresso Geral</h2>
+            <p id="overall-counts" class="summary-sub">0 de 0 títulos concluídos</p>
+          </div>
+          <div id="overall-percent" class="percent-readout">0%</div>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div id="overall-progress-bar" class="progress-fill" style="width: 0%;"></div>
+        </div>
+        <div id="media-stats" class="media-stats"></div>
+      </section>
+
+      <!-- Barra de Filtros e Ações -->
+      <section class="controls-card" aria-label="Filtros e ações">
+        <div class="filters-grid">
+          <div class="form-group">
+            <label for="search-input">Buscar título ou observação</label>
+            <input type="search" id="search-input" placeholder="Ex.: Loki, X-Men, Quarteto Fantástico..." />
+          </div>
+
+          <div class="form-group">
+            <label for="phase-filter">Fase / Seção</label>
+            <select id="phase-filter">
+              <option value="all">Todas as fases</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="type-filter">Tipo de mídia</label>
+            <select id="type-filter">
+              <option value="all">Todos os tipos</option>
+              <option value="Filme">Filmes</option>
+              <option value="Série">Séries</option>
+              <option value="Curta">Curtas</option>
+              <option value="Especial">Especiais</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="status-filter">Status</label>
+            <select id="status-filter">
+              <option value="all">Todos</option>
+              <option value="completed">Concluídos</option>
+              <option value="in-progress">Em andamento</option>
+              <option value="pending">Pendentes</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="actions-bar">
+          <button type="button" id="clear-filters-btn" class="btn btn-secondary btn-sm">Limpar filtros</button>
+          <button type="button" id="export-json-btn" class="btn btn-secondary btn-sm">Exportar progresso (.json)</button>
+          <button type="button" id="reset-progress-btn" class="btn btn-danger btn-sm">Resetar minhas marcações</button>
+        </div>
+      </section>
+
+      <!-- Lista da Cronologia por Fase -->
+      <div id="timeline-container" class="timeline-container"></div>
+    </main>
+  </div>
+
+  <!-- Modal de Episódios (Séries e Curtas) -->
+  <div id="episodes-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ep-modal-title">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <span id="ep-modal-meta" class="modal-eyebrow">Série • Fase</span>
+          <h3 id="ep-modal-title">Título da Série</h3>
+          <p id="ep-modal-subtitle" class="modal-sub">0 de 0 episódios assistidos</p>
+        </div>
+        <button type="button" id="close-episodes-modal" class="icon-btn" aria-label="Fechar janela">✕</button>
+      </div>
+
+      <div class="modal-progress-box">
+        <div class="progress-track">
+          <div id="ep-modal-progress-bar" class="progress-fill" style="width: 0%;"></div>
+        </div>
+        <span id="ep-modal-percent" class="ep-percent">0%</span>
+      </div>
+
+      <div class="ep-toolbar">
+        <button type="button" id="mark-all-eps-btn" class="btn btn-secondary btn-sm">Marcar todos os episódios</button>
+        <button type="button" id="unmark-all-eps-btn" class="btn btn-secondary btn-sm">Desmarcar todos</button>
+        <span class="ep-rule-note">O título só ganha o status de concluído ao marcar 100% dos episódios.</span>
+      </div>
+
+      <div id="episodes-list" class="episodes-list"></div>
+
+      <div class="modal-footer">
+        <button type="button" id="done-episodes-modal" class="btn btn-primary">Concluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal do Painel Admin -->
+  <div id="admin-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">Administração do Catálogo</span>
+          <h3 id="admin-modal-title">Painel Admin — Universo Marvel</h3>
+          <p class="modal-sub">Adicione novos títulos (filmes, séries, curtas ou especiais) ou insira novos episódios em séries existentes.</p>
+        </div>
+        <button type="button" id="close-admin-modal" class="icon-btn" aria-label="Fechar painel admin">✕</button>
+      </div>
+
+      <div class="admin-tabs">
+        <button type="button" id="admin-tab-title" class="admin-tab active">Novo Título</button>
+        <button type="button" id="admin-tab-episode" class="admin-tab">Adicionar Episódio(s)</button>
+      </div>
+
+      <!-- Aba 1: Novo Título -->
+      <form id="admin-new-title-form" class="admin-form">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="new-title-name">Nome do filme ou série *</label>
+            <input type="text" id="new-title-name" placeholder="Ex.: Demolidor: Renascido (Temporada 2)" required />
+          </div>
+
+          <div class="form-group">
+            <label for="new-title-type">Tipo *</label>
+            <select id="new-title-type">
+              <option value="Série">Série</option>
+              <option value="Filme">Filme</option>
+              <option value="Curta">Curta</option>
+              <option value="Especial">Especial</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label for="new-title-phase">Fase / Seção *</label>
+            <select id="new-title-phase"></select>
+          </div>
+
+          <div class="form-group">
+            <label for="new-title-year">Ano / Período</label>
+            <input type="text" id="new-title-year" placeholder="Ex.: 2026 ou Anos 1940" />
+          </div>
+
+          <div class="form-group" id="new-title-ep-count-group">
+            <label for="new-title-ep-count">Quantidade de episódios</label>
+            <input type="number" id="new-title-ep-count" min="1" max="120" value="8" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="new-title-note">Observação / Contexto</label>
+          <input type="text" id="new-title-note" placeholder="Ex.: Conexão direta com o Multiverso e Doutor Destino..." />
+        </div>
+
+        <p id="admin-title-feedback" class="form-feedback hidden"></p>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary">Adicionar ao Catálogo</button>
+        </div>
+      </form>
+
+      <!-- Aba 2: Adicionar Episódio(s) -->
+      <form id="admin-add-ep-form" class="admin-form hidden">
+        <div class="form-group">
+          <label for="admin-series-select">Selecione a série ou curta *</label>
+          <select id="admin-series-select" required></select>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="admin-ep-title">Título do episódio (opcional)</label>
+            <input type="text" id="admin-ep-title" placeholder="Ex.: Episódio Especial ou Novo Capítulo" />
+          </div>
+
+          <div class="form-group">
+            <label for="admin-ep-quantity">Quantos episódios adicionar?</label>
+            <input type="number" id="admin-ep-quantity" min="1" max="50" value="1" />
+          </div>
+        </div>
+
+        <p id="admin-ep-feedback" class="form-feedback hidden"></p>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary">Salvar Novo(s) Episódio(s)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast de notificação -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="script.js"></script>
+</body>
+</html>
