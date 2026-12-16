@@ -28,10 +28,9 @@ const firebaseConfig = {
   measurementId: "G-H4TG449V6G"
 };
 
-// Defina aqui os e-mails que terão acesso ao Painel Admin
+// Defina aqui os e-mails que terão acesso ao Painel Admin (substitua pelo seu e-mail)
 const ADMIN_EMAILS = [
-  "admin@cronologiamarvel.com",
-  "admin@ifce.edu.br"
+  "seu-email-admin@exemplo.com"
 ];
 
 const PHASES = [
@@ -178,8 +177,6 @@ const els = {
   authPassword: document.getElementById("auth-password"),
   authError: document.getElementById("auth-error"),
   authSubmitBtn: document.getElementById("auth-submit-btn"),
-  demoUserBtn: document.getElementById("demo-user-btn"),
-  demoAdminBtn: document.getElementById("demo-admin-btn"),
   authModeNote: document.getElementById("auth-mode-note"),
   currentUserName: document.getElementById("current-user-name"),
   currentUserEmail: document.getElementById("current-user-email"),
@@ -306,28 +303,49 @@ function localUserKey(uid) {
   return `mcu_tracker_user_v2_${uid}`;
 }
 
+function mergeWithDefaultCatalog(items) {
+  const map = new Map();
+  DEFAULT_CATALOG.forEach((defItem) => {
+    map.set(defItem.id, { ...defItem });
+  });
+  (items || []).forEach((item) => {
+    if (item && item.id) {
+      const base = map.get(item.id) || {};
+      map.set(item.id, { ...base, ...item });
+    }
+  });
+  return Array.from(map.values());
+}
+
 async function loadCatalogAndProgress(user) {
   els.syncBadge.textContent = "Carregando dados...";
-  let catalogItems = [];
+  let catalogItems = DEFAULT_CATALOG.map((item) => ({ ...item }));
+  let firestoreCatalogOk = false;
 
   try {
     const catalogSnap = await getDocs(collection(db, "marvelCatalog"));
     if (!catalogSnap.empty) {
-      catalogItems = catalogSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const firestoreItems = catalogSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      catalogItems = mergeWithDefaultCatalog(firestoreItems);
+      firestoreCatalogOk = true;
     } else {
-      // Primeira execução: popula o catálogo padrão no Firestore e localmente
       catalogItems = DEFAULT_CATALOG.map((item) => ({ ...item }));
       for (const item of catalogItems) {
         const { id, ...payload } = item;
         await setDoc(doc(db, "marvelCatalog", id), payload);
       }
+      firestoreCatalogOk = true;
     }
   } catch (err) {
     console.warn("Firestore catálogo fallback local:", err);
     const savedLocalCat = localStorage.getItem(localCatalogKey());
-    catalogItems = savedLocalCat
-      ? JSON.parse(savedLocalCat)
-      : DEFAULT_CATALOG.map((item) => ({ ...item }));
+    if (savedLocalCat) {
+      try {
+        catalogItems = mergeWithDefaultCatalog(JSON.parse(savedLocalCat));
+      } catch {
+        catalogItems = DEFAULT_CATALOG.map((item) => ({ ...item }));
+      }
+    }
   }
 
   catalogItems.sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
@@ -365,7 +383,7 @@ async function loadCatalogAndProgress(user) {
 
   state.progress = userProg;
   localStorage.setItem(localUserKey(user.uid), JSON.stringify(userProg));
-  els.syncBadge.textContent = "Salvo na conta";
+  els.syncBadge.textContent = firestoreCatalogOk ? "Salvo na conta" : "Modo local";
 }
 
 async function saveUserProgress() {
@@ -405,23 +423,22 @@ function populateSelects() {
   els.phaseFilter.innerHTML = `<option value="all">Todas as fases</option>`;
   els.newTitlePhase.innerHTML = "";
 
-  PHASES.forEach((p) => {
+  PHASES.forEach((phase) => {
     const opt1 = document.createElement("option");
-    opt1.value = p.id;
-    opt1.textContent = p.title;
+    opt1.value = phase.id;
+    opt1.textContent = phase.title;
     els.phaseFilter.appendChild(opt1);
 
     const opt2 = document.createElement("option");
-    opt2.value = p.id;
-    opt2.textContent = p.title;
+    opt2.value = phase.id;
+    opt2.textContent = phase.title;
     els.newTitlePhase.appendChild(opt2);
   });
 
-  if (currentPhase) {
+  if ([...els.phaseFilter.options].some((o) => o.value === currentPhase)) {
     els.phaseFilter.value = currentPhase;
   }
 
-  // Séries / curtas no select do admin
   const seriesItems = state.catalog.filter(
     (item) => item.type === "Série" || item.type === "Curta" || hasEpisodes(item)
   );
@@ -429,8 +446,7 @@ function populateSelects() {
   seriesItems.forEach((item) => {
     const opt = document.createElement("option");
     opt.value = item.id;
-    const epCount = item.episodes?.length || 0;
-    opt.textContent = `${item.title} (${epCount} ep.)`;
+    opt.textContent = `${item.title} (${item.episodes?.length || 0} ep.)`;
     els.adminSeriesSelect.appendChild(opt);
   });
 }
@@ -733,29 +749,6 @@ els.authForm.addEventListener("submit", async (e) => {
     els.authError.classList.remove("hidden");
   }
 });
-
-async function quickDemoSignIn(email, password, displayName) {
-  els.authError.classList.add("hidden");
-  try {
-    await signInWithEmailAndPassword(auth, email, password);
-  } catch {
-    try {
-      const cred = await createUserWithEmailAndPassword(auth, email, password);
-      await updateProfile(cred.user, { displayName });
-    } catch (err2) {
-      els.authError.textContent = `Erro no acesso rápido: ${err2.message}`;
-      els.authError.classList.remove("hidden");
-    }
-  }
-}
-
-els.demoUserBtn.addEventListener("click", () =>
-  quickDemoSignIn("usuario.teste@cronologiamarvel.com", "Marvel123!", "Usuário Teste")
-);
-
-els.demoAdminBtn.addEventListener("click", () =>
-  quickDemoSignIn("admin@cronologiamarvel.com", "AdminMarvel123!", "Administrador MCU")
-);
 
 els.logoutBtn.addEventListener("click", async () => {
   await signOut(auth);
